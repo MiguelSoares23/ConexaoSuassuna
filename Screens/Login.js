@@ -14,6 +14,8 @@ import {
   Alert,
 } from 'react-native';
 
+import { SafeAreaView } from 'react-native-safe-area-context';
+
 import {
   signInWithEmailAndPassword,
   signOut,
@@ -128,7 +130,9 @@ export default function Login({ navigation, route }) {
           {
             text: 'OK',
             onPress: () => {
-              navigation.replace('Home');
+              navigation.replace('Home', {
+                tipo: tipoUsuario,
+              });
             },
           },
         ]
@@ -173,106 +177,114 @@ export default function Login({ navigation, route }) {
   };
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <ScrollView
-        contentContainerStyle={styles.scroll}
-        showsVerticalScrollIndicator={false}
-        keyboardShouldPersistTaps="handled"
+    <SafeAreaView style={styles.container}>
+      <KeyboardAvoidingView
+        style={styles.teclado}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {/* LOGO */}
-        <View style={styles.areaLogo}>
-          <Image
-            source={require('../assets/jucaa.png')}
-            style={styles.logo}
-          />
-        </View>
-
-        {/* FORMULÁRIO */}
-        <View style={styles.formulario}>
-          <Text style={styles.titulo}>LOGIN</Text>
-
-          {/* E-MAIL INSTITUCIONAL */}
-          <View style={styles.grupo}>
-            <Text style={styles.label}>
-              E-mail institucional:
-            </Text>
-
-            <TextInput
-              style={styles.input}
-              placeholder="Digite seu e-mail institucional"
-              placeholderTextColor="#666"
-              keyboardType="email-address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={email}
-              onChangeText={setEmail}
+        <ScrollView
+          contentContainerStyle={styles.scroll}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          {/* LOGO */}
+          <View style={styles.areaLogo}>
+            <Image
+              source={require('../assets/jucaa.png')}
+              style={styles.logo}
+              resizeMode="contain"
             />
           </View>
 
-          {/* SENHA */}
-          <View style={styles.grupo}>
-            <Text style={styles.label}>Senha:</Text>
+          {/* FORMULÁRIO */}
+          <View style={styles.formulario}>
+            <Text style={styles.titulo}>LOGIN</Text>
 
-            <TextInput
-              style={styles.input}
-              placeholder="Digite sua senha"
-              placeholderTextColor="#666"
-              secureTextEntry
-              value={senha}
-              onChangeText={setSenha}
-            />
-          </View>
+            {/* E-MAIL INSTITUCIONAL */}
+            <View style={styles.grupo}>
+              <Text style={styles.label}>
+                E-mail institucional:
+              </Text>
 
-          {/* BOTÃO ENTRAR */}
-          <TouchableOpacity
-            style={[
-              styles.botao,
-              carregando && styles.botaoDesativado,
-            ]}
-            onPress={tentarLogin}
-            activeOpacity={0.8}
-            disabled={carregando}
-          >
-            <Text style={styles.textoBotao}>
-              {carregando ? 'ENTRANDO...' : 'ENTRAR'}
-            </Text>
+              <TextInput
+                style={styles.input}
+                placeholder="Digite seu e-mail institucional"
+                placeholderTextColor="#666"
+                keyboardType="email-address"
+                autoCapitalize="none"
+                autoCorrect={false}
+                value={email}
+                onChangeText={setEmail}
+                returnKeyType="next"
+              />
+            </View>
 
-            {!carregando && (
-              <Text style={styles.seta}>→</Text>
-            )}
-          </TouchableOpacity>
+            {/* SENHA */}
+            <View style={styles.grupo}>
+              <Text style={styles.label}>Senha:</Text>
 
-          {/* CRIAR CONTA */}
-          <Text style={styles.cadastroTexto}>
-            Ainda não possui uma conta?{' '}
+              <TextInput
+                style={styles.input}
+                placeholder="Digite sua senha"
+                placeholderTextColor="#666"
+                secureTextEntry
+                value={senha}
+                onChangeText={setSenha}
+                returnKeyType="done"
+                onSubmitEditing={tentarLogin}
+              />
+            </View>
 
-            <Text
-              style={styles.cadastroLink}
-              onPress={() => navigation.navigate('Cadastro')}
+            {/* BOTÃO ENTRAR */}
+            <TouchableOpacity
+              style={[
+                styles.botao,
+                carregando && styles.botaoDesativado,
+              ]}
+              onPress={tentarLogin}
+              activeOpacity={0.8}
+              disabled={carregando}
             >
-              Criar conta
-            </Text>
-          </Text>
-        </View>
-      </ScrollView>
+              <Text style={styles.textoBotao}>
+                {carregando ? 'ENTRANDO...' : 'ENTRAR'}
+              </Text>
 
-      {/* RODAPÉ */}
-      <View style={styles.rodape} />
-    </KeyboardAvoidingView>
+              {!carregando && (
+                <Text style={styles.seta}>→</Text>
+              )}
+            </TouchableOpacity>
+
+            {/* CRIAR CONTA */}
+            <Text style={styles.cadastroTexto}>
+              Ainda não possui uma conta?{' '}
+
+              <Text
+                style={styles.cadastroLink}
+                onPress={() => navigation.navigate('Cadastro')}
+              >
+                Criar conta
+              </Text>
+            </Text>
+          </View>
+        </ScrollView>
+
+        {/* RODAPÉ */}
+        <View style={styles.rodape} />
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  // ============================
   // TELA
-  // ============================
-
   container: {
     flex: 1,
     backgroundColor: '#9BC583',
+  },
+
+  teclado: {
+    flex: 1,
   },
 
   scroll: {
@@ -280,13 +292,10 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     paddingHorizontal: 25,
     paddingTop: 25,
-    paddingBottom: 35,
+    paddingBottom: 25,
   },
 
-  // ============================
   // LOGO
-  // ============================
-
   areaLogo: {
     width: '100%',
     alignItems: 'center',
@@ -297,13 +306,9 @@ const styles = StyleSheet.create({
   logo: {
     width: 260,
     height: 190,
-    resizeMode: 'contain',
   },
 
-  // ============================
   // FORMULÁRIO
-  // ============================
-
   formulario: {
     width: '100%',
     maxWidth: 400,
@@ -342,21 +347,16 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
 
-  // ============================
   // BOTÃO
-  // ============================
-
   botao: {
     width: '65%',
     height: 48,
     alignSelf: 'center',
     backgroundColor: '#145000',
     borderRadius: 25,
-
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-
     marginTop: 8,
   },
 
@@ -377,10 +377,7 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // ============================
   // CRIAR CONTA
-  // ============================
-
   cadastroTexto: {
     textAlign: 'center',
     marginTop: 18,
@@ -393,10 +390,7 @@ const styles = StyleSheet.create({
     fontWeight: '900',
   },
 
-  // ============================
   // RODAPÉ
-  // ============================
-
   rodape: {
     height: 30,
     backgroundColor: '#145000',

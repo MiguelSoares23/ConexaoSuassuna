@@ -11,7 +11,12 @@ import {
   Linking,
   Alert,
   useWindowDimensions,
+  KeyboardAvoidingView,
+  Platform,
 } from 'react-native';
+
+import { SafeAreaView } from 'react-native-safe-area-context';
+import MenuNavegacao from '../Components/MenuNavegacao';
 
 const avisos = [
   {
@@ -44,7 +49,7 @@ const avisos = [
   },
 ];
 
-export default function Avisos({ navigation }) {
+export default function Avisos({ navigation, route }) {
   const { width } = useWindowDimensions();
 
   const larguraCartao = Math.min(width * 0.78, 260);
@@ -90,150 +95,114 @@ export default function Avisos({ navigation }) {
   }
 
   return (
-    <View style={styles.container}>
-      <ScrollView
-        style={styles.scroll}
-        showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.conteudo}
+    <SafeAreaView
+      style={styles.container}
+      edges={['top', 'right', 'bottom', 'left']}
+    >
+      <KeyboardAvoidingView
+        style={styles.teclado}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
       >
-        {/* CABEÇALHO */}
-        <View style={styles.header}>
-          <Image
-            source={require('../assets/jucaa.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+        <ScrollView
+          style={styles.scroll}
+          contentContainerStyle={styles.conteudo}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+        >
+          {/* CABEÇALHO */}
+          <View style={styles.header}>
+            <Image
+              source={require('../assets/jucaa.png')}
+              style={styles.logo}
+              resizeMode="contain"
+            />
 
+            <View style={{ flex: 1 }} />
+
+            <MenuNavegacao
+              navigation={navigation}
+              tipo={route?.params?.tipo}
+            />
+          </View>
+
+          {/* TÍTULO E BOTÃO MAIS RECENTES */}
+          <View style={styles.cabecalhoAvisos}>
+            <Text style={styles.tituloPagina}>
+              Painel de Avisos:
+            </Text>
+
+            <TouchableOpacity
+              style={styles.botaoRecente}
+              activeOpacity={0.8}
+              onPress={mostrarMaisRecente}
+            >
+              <Text style={styles.textoRecente}>
+                Mais recentes
+              </Text>
+
+              <Text style={styles.setaRecente}>↓</Text>
+            </TouchableOpacity>
+          </View>
+
+          {/* CARTÕES DE AVISOS */}
           <ScrollView
             horizontal
             showsHorizontalScrollIndicator={false}
-            style={styles.menu}
-            contentContainerStyle={styles.menuConteudo}
+            contentContainerStyle={styles.listaAvisos}
           >
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Avisos')}
-              activeOpacity={0.8}
-            >
-              <Text style={[styles.menuTexto, styles.menuAtivo]}>
-                AVISOS
-              </Text>
-            </TouchableOpacity>
+            {avisos.map((aviso, index) => (
+              <View
+                key={index}
+                style={[
+                  styles.cartao,
+                  { width: larguraCartao },
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.tituloAviso,
+                    { color: aviso.cor },
+                  ]}
+                >
+                  {aviso.titulo}
+                </Text>
 
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Home')}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.menuTexto}>DESTAQUES</Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.mensagemAviso,
+                    { color: aviso.cor },
+                  ]}
+                >
+                  {aviso.mensagem}
+                </Text>
 
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Acervo')}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.menuTexto}>ACERVO</Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() =>
-                navigation.navigate('MinhasReservas')
-              }
-              activeOpacity={0.8}
-            >
-              <Text style={styles.menuTexto}>
-                MINHAS RESERVAS
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() =>
-                navigation.navigate('FeedLiterario')
-              }
-              activeOpacity={0.8}
-            >
-              <Text style={styles.menuTexto}>
-                FEED LITERÁRIO
-              </Text>
-            </TouchableOpacity>
+                <Text
+                  style={[
+                    styles.dataAviso,
+                    { color: aviso.cor },
+                  ]}
+                >
+                  Data: {aviso.data}
+                </Text>
+              </View>
+            ))}
           </ScrollView>
-        </View>
 
-        {/* TÍTULO E BOTÃO MAIS RECENTES */}
-        <View style={styles.cabecalhoAvisos}>
-          <Text style={styles.tituloPagina}>
-            Painel de Avisos:
-          </Text>
-
-          <TouchableOpacity
-            style={styles.botaoRecente}
-            activeOpacity={0.8}
-            onPress={mostrarMaisRecente}
-          >
-            <Text style={styles.textoRecente}>
-              Mais recentes
-            </Text>
-
-            <Text style={styles.setaRecente}>↓</Text>
-          </TouchableOpacity>
-        </View>
-
-        {/* CARTÕES DE AVISOS */}
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.listaAvisos}
-        >
-          {avisos.map((aviso, index) => (
-            <View
-              key={index}
-              style={[
-                styles.cartao,
-                { width: larguraCartao },
-              ]}
-            >
-              <Text
-                style={[
-                  styles.tituloAviso,
-                  { color: aviso.cor },
-                ]}
-              >
-                {aviso.titulo}
-              </Text>
-
-              <Text
-                style={[
-                  styles.mensagemAviso,
-                  { color: aviso.cor },
-                ]}
-              >
-                {aviso.mensagem}
-              </Text>
-
-              <Text
-                style={[
-                  styles.dataAviso,
-                  { color: aviso.cor },
-                ]}
-              >
-                Data: {aviso.data}
-              </Text>
-            </View>
-          ))}
+          <View style={styles.espacoInferior} />
         </ScrollView>
 
-        <View style={styles.espacoInferior} />
-      </ScrollView>
-
-      {/* FALE CONOSCO */}
-      <TouchableOpacity
-        style={styles.botaoContato}
-        onPress={abrirContato}
-        activeOpacity={0.8}
-      >
-        <Text style={styles.textoContato}>
-          Fale Conosco
-        </Text>
-      </TouchableOpacity>
-    </View>
+        {/* FALE CONOSCO */}
+        <TouchableOpacity
+          style={styles.botaoContato}
+          onPress={abrirContato}
+          activeOpacity={0.8}
+        >
+          <Text style={styles.textoContato}>
+            Fale Conosco
+          </Text>
+        </TouchableOpacity>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
@@ -243,17 +212,21 @@ const styles = StyleSheet.create({
     backgroundColor: '#9BC583',
   },
 
+  teclado: {
+    flex: 1,
+  },
+
   scroll: {
     flex: 1,
   },
 
   conteudo: {
-    paddingBottom: 30,
+    paddingBottom: 90,
   },
 
   // CABEÇALHO
   header: {
-    minHeight: 165,
+    minHeight: 145,
     flexDirection: 'row',
     alignItems: 'center',
     paddingTop: 8,
@@ -263,29 +236,6 @@ const styles = StyleSheet.create({
   logo: {
     width: 100,
     height: 130,
-  },
-
-  menu: {
-    flex: 1,
-    marginLeft: 10,
-  },
-
-  menuConteudo: {
-    alignItems: 'center',
-    paddingRight: 45,
-    gap: 22,
-  },
-
-  menuTexto: {
-    color: '#000000',
-    fontSize: 12,
-    fontWeight: '600',
-    textDecorationLine: 'underline',
-  },
-
-  menuAtivo: {
-    fontWeight: '900',
-    textDecorationLine: 'none',
   },
 
   // TÍTULO E MAIS RECENTES

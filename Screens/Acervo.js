@@ -1,4 +1,7 @@
+
 import React, { useState } from 'react';
+import MenuNavegacao from '../Components/MenuNavegacao';
+
 import {
   View,
   Text,
@@ -32,7 +35,7 @@ const categorias = [
   { nome: 'Título', valor: 'titulo' },
 ];
 
-export default function Acervo({ navigation }) {
+export default function Acervo({ navigation, route }) {
   const [pesquisa, setPesquisa] = useState('');
   const [tipoFiltro, setTipoFiltro] = useState('');
   const [valorSelecionado, setValorSelecionado] = useState('');
@@ -124,19 +127,6 @@ export default function Acervo({ navigation }) {
     );
   }
 
-  function navegarPara(tela) {
-    if (tela === 'Acervo') return;
-
-    if (navigation && navigation.navigate) {
-      navigation.navigate(tela);
-    } else {
-      Alert.alert(
-        'Navegação',
-        `A tela "${tela}" não está disponível no navegador.`
-      );
-    }
-  }
-
   return (
     <SafeAreaView style={styles.container}>
       <ScrollView
@@ -154,45 +144,12 @@ export default function Acervo({ navigation }) {
             />
           </View>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.menu}
-          >
-            {[
-              'AVISOS',
-              'DESTAQUES',
-              'ACERVO',
-              'MINHAS RESERVAS',
-              'FEED LITERÁRIO',
-            ].map((item) => {
-              const telas = {
-                AVISOS: 'Avisos',
-                DESTAQUES: 'Home',
-                ACERVO: 'Acervo',
-                'MINHAS RESERVAS': 'MinhasReservas',
-                'FEED LITERÁRIO': 'FeedLiterario',
-              };
+          <View style={{ flex: 1 }} />
 
-              return (
-                <TouchableOpacity
-                  key={item}
-                  style={styles.menuItem}
-                  activeOpacity={0.8}
-                  onPress={() => navegarPara(telas[item])}
-                >
-                  <Text
-                    style={[
-                      styles.menuTexto,
-                      item === 'ACERVO' && styles.menuAtivo,
-                    ]}
-                  >
-                    {item}
-                  </Text>
-                </TouchableOpacity>
-              );
-            })}
-          </ScrollView>
+          <MenuNavegacao
+            navigation={navigation}
+            tipo={route?.params?.tipo}
+          />
         </View>
 
         {/* PESQUISA */}
@@ -395,7 +352,6 @@ const styles = StyleSheet.create({
     gap: 12,
   },
 
-  // LOGO SEM BORDA
   areaLogo: {
     width: 72,
     height: 115,
@@ -407,28 +363,6 @@ const styles = StyleSheet.create({
   logo: {
     width: 68,
     height: 90,
-  },
-
-  menu: {
-    alignItems: 'center',
-    gap: 20,
-    paddingHorizontal: 5,
-  },
-
-  menuItem: {
-    paddingVertical: 10,
-  },
-
-  menuTexto: {
-    color: '#000',
-    fontSize: 12,
-    textDecorationLine: 'underline',
-    fontWeight: '500',
-  },
-
-  menuAtivo: {
-    fontWeight: '900',
-    textDecorationLine: 'none',
   },
 
   pesquisaContainer: {

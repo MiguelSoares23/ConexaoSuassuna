@@ -1,65 +1,99 @@
+
 import React from 'react';
+
 import {
   View,
   Text,
   TouchableOpacity,
   StyleSheet,
   Image,
+  ScrollView,
 } from 'react-native';
+
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 export default function SelecaoPerfil({ navigation }) {
   return (
-    <View style={styles.container}>
-      <Image
-        source={require('../assets/jucaa.png')}
-        style={styles.logo}
-      />
+    <SafeAreaView style={styles.container}>
+      <ScrollView
+        contentContainerStyle={styles.scroll}
+        showsVerticalScrollIndicator={false}
+      >
+        {/* LOGO */}
+        <Image
+          source={require('../assets/jucaa.png')}
+          style={styles.logo}
+          resizeMode="contain"
+        />
 
-      <Text style={styles.titulo}>
-        Olá, antes de prosseguir, nos informe se você é:
-      </Text>
+        {/* TÍTULO */}
+        <Text style={styles.titulo}>
+          Olá, antes de prosseguir, nos informe se você é:
+        </Text>
 
-      <View style={styles.botoes}>
-        <TouchableOpacity
-          style={styles.botao}
-          onPress={() =>
-            navigation.navigate('Login', { perfilSelecionado: 'adm' })
-          }
-          activeOpacity={0.8}
-        >
-          <Text style={styles.textoBotao}>Administrador</Text>
-        </TouchableOpacity>
+        {/* BOTÕES */}
+        <View style={styles.botoes}>
 
-        <TouchableOpacity
-          style={styles.botao}
-          onPress={() =>
-            navigation.navigate('Login', { perfilSelecionado: 'usuario' })
-          }
-          activeOpacity={0.8}
-        >
-          <Text style={styles.textoBotao}>Usuário</Text>
-        </TouchableOpacity>
-      </View>
-    </View>
+          {/* ADMINISTRADOR */}
+          <TouchableOpacity
+            style={styles.botao}
+            onPress={() =>
+              navigation.navigate('Login', {
+                perfilSelecionado: 'adm',
+              })
+            }
+            activeOpacity={0.8}
+          >
+            <Text style={styles.textoBotao}>
+              Administrador
+            </Text>
+          </TouchableOpacity>
+
+          {/* USUÁRIO */}
+          <TouchableOpacity
+            style={styles.botao}
+            onPress={() =>
+              navigation.navigate('Login', {
+                perfilSelecionado: 'usuario',
+              })
+            }
+            activeOpacity={0.8}
+          >
+            <Text style={styles.textoBotao}>
+              Usuário
+            </Text>
+          </TouchableOpacity>
+
+        </View>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
+
+  // TELA
   container: {
     flex: 1,
     backgroundColor: '#9BC583',
+  },
+
+  scroll: {
+    flexGrow: 1,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 25,
+    paddingVertical: 30,
   },
 
+  // LOGO
   logo: {
-    width: 110,
-    height: 110,
-    resizeMode: 'contain',
-    marginBottom: 15,
+    width: 180,
+    height: 150,
+    marginBottom: 20,
   },
 
+  // TÍTULO
   titulo: {
     fontSize: 30,
     fontWeight: '900',
@@ -67,10 +101,13 @@ const styles = StyleSheet.create({
     color: '#000',
     textAlign: 'center',
     marginBottom: 45,
+    maxWidth: 450,
   },
 
+  // BOTÕES
   botoes: {
     width: '100%',
+    maxWidth: 450,
     flexDirection: 'row',
     justifyContent: 'space-between',
     gap: 15,
@@ -93,4 +130,5 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     textDecorationLine: 'underline',
   },
+
 });

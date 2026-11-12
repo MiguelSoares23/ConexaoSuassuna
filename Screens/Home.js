@@ -1,5 +1,6 @@
 
 import React from 'react';
+import MenuNavegacao from '../Components/MenuNavegacao';
 
 import {
   View,
@@ -11,7 +12,7 @@ import {
   TouchableOpacity,
 } from 'react-native';
 
-export default function Home({ navigation }) {
+export default function Home({ navigation, route }) {
   return (
     <View style={styles.container}>
 
@@ -23,69 +24,22 @@ export default function Home({ navigation }) {
       >
 
         {/* CABEÇALHO */}
-        <View style={styles.header}>
+<View style={styles.header}>
 
-          <Image
-            source={require('../assets/jucaa.png')}
-            style={styles.logo}
-            resizeMode="contain"
-          />
+  <Image
+    source={require('../assets/jucaa.png')}
+    style={styles.logo}
+    resizeMode="contain"
+  />
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={styles.menu}
-            contentContainerStyle={styles.menuConteudo}
-          >
+  <View style={{ flex: 1 }} />
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate('Avisos')}
-            >
-              <Text style={styles.menuTexto}>
-                AVISOS
-              </Text>
-            </TouchableOpacity>
+  <MenuNavegacao
+    navigation={navigation}
+    tipo={route?.params?.tipo}
+  />
 
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate('Home')}
-            >
-              <Text style={[styles.menuTexto, styles.menuAtivo]}>
-                DESTAQUES
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Acervo')}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.menuTexto}>
-                ACERVO
-              </Text>
-            </TouchableOpacity>
-
-            <TouchableOpacity
-              activeOpacity={0.8}
-              onPress={() => navigation.navigate('MinhasReservas')}
-            >
-              <Text style={styles.menuTexto}>
-                MINHAS RESERVAS
-              </Text>
-            </TouchableOpacity>
-
-            {/* FEED LITERÁRIO */}
-            <TouchableOpacity
-              onPress={() => navigation.navigate('FeedLiterario')}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.menuTexto}>
-                FEED LITERÁRIO
-              </Text>
-            </TouchableOpacity>
-
-          </ScrollView>
-        </View>
+</View>
 
         {/* PESQUISA */}
         <View style={styles.pesquisaContainer}>
