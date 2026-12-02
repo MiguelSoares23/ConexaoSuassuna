@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import MenuNavegacao from '../Components/MenuNavegacao';
 
 import {
@@ -13,21 +13,12 @@ import {
   SafeAreaView,
   useWindowDimensions,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 
-const livros = [
-  { titulo: 'Orgulho e Preconceito', autor: 'Jane Austen', genero: 'Romance' },
-  { titulo: 'Drácula', autor: 'Bram Stoker', genero: 'Terror' },
-  { titulo: 'Dom Casmurro', autor: 'Machado de Assis', genero: 'Romance' },
-  { titulo: 'O Senhor dos Anéis', autor: 'J.R.R. Tolkien', genero: 'Fantasia' },
-  { titulo: 'Clean Code', autor: 'Robert C. Martin', genero: 'Tecnologia' },
-  { titulo: 'Como Eu Era Antes de Você', autor: 'Jojo Moyes', genero: 'Romance' },
-  { titulo: 'Harry Potter e a Pedra Filosofal', autor: 'J.K. Rowling', genero: 'Fantasia' },
-  { titulo: 'A Culpa é das Estrelas', autor: 'John Green', genero: 'Romance' },
-  { titulo: 'O Cortiço', autor: 'Aluísio Azevedo', genero: 'Clássico' },
-  { titulo: 'O Iluminado', autor: 'Stephen King', genero: 'Terror' },
-  { titulo: 'O Programador Pragmático', autor: 'Andrew Hunt e David Thomas', genero: 'Tecnologia' },
-];
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebaseConfig';
+
 
 const categorias = [
   { nome: 'Gênero', valor: 'genero' },
@@ -37,9 +28,38 @@ const categorias = [
 
 export default function Acervo({ navigation, route }) {
   const [pesquisa, setPesquisa] = useState('');
-  const [tipoFiltro, setTipoFiltro] = useState('');
-  const [valorSelecionado, setValorSelecionado] = useState('');
-  const [opcoesAbertas, setOpcoesAbertas] = useState(false);
+const [tipoFiltro, setTipoFiltro] = useState('');
+const [valorSelecionado, setValorSelecionado] = useState('');
+const [opcoesAbertas, setOpcoesAbertas] = useState(false);
+
+const [livros, setLivros] = useState([]);
+const [carregando, setCarregando] = useState(true);
+
+useEffect(() => {
+  const cancelarInscricao = onSnapshot(
+    collection(db, 'livros'),
+    (snapshot) => {
+      const listaLivros = snapshot.docs.map((documento) => ({
+        id: documento.id,
+        ...documento.data(),
+      }));
+
+      setLivros(listaLivros);
+      setCarregando(false);
+    },
+    (erro) => {
+      console.log('Erro ao carregar livros:', erro);
+      setCarregando(false);
+
+      Alert.alert(
+        'Erro',
+        'Não foi possível carregar os livros do acervo.'
+      );
+    }
+  );
+
+  return () => cancelarInscricao();
+}, []);
 
   const { width } = useWindowDimensions();
   const colunas = width >= 1100 ? 6 : width >= 750 ? 4 : 2;
@@ -120,12 +140,14 @@ export default function Acervo({ navigation, route }) {
   }
 
   function abrirLivro(livro) {
-    Alert.alert(
-      livro.titulo,
-      `Autor: ${livro.autor}\nGênero: ${livro.genero}`,
-      [{ text: 'Fechar' }]
-    );
-  }
+  Alert.alert(
+    livro.titulo,
+    `Autor: ${livro.autor}\nGênero: ${livro.genero}\nDisponibilidade: ${
+      livro.disponivel ? 'Disponível' : 'Indisponível'
+    }`,
+    [{ text: 'Fechar' }]
+  );
+}
 
   return (
     <SafeAreaView style={styles.container}>
@@ -305,10 +327,14 @@ export default function Acervo({ navigation, route }) {
             >
               <View style={styles.molduraCapa}>
                 <Image
-                  source={require('../assets/jucaa.png')}
-                  style={styles.capa}
-                  resizeMode="contain"
-                />
+  source={
+    livro.capaUrl
+      ? { uri: livro.capaUrl }
+      : require('../assets/jucaa.png')
+  }
+  style={styles.capa}
+  resizeMode="contain"
+/>
               </View>
 
               <Text style={styles.textoLivro}>{livro.titulo}</Text>
@@ -324,11 +350,64 @@ export default function Acervo({ navigation, route }) {
           ))}
         </View>
 
-        {livrosFiltrados.length === 0 && (
-          <Text style={styles.semResultado}>
-            Nenhum livro encontrado.
+        {/* LISTA DE LIVROS */}
+<Text style={styles.titulo}>Lista de Livros:</Text>
+
+{carregando ? (
+  <ActivityIndicator
+    size="large"
+    color="#145000"
+    style={{ marginTop: 30 }}
+  />
+) : (
+  <>
+    <Text style={styles.resultado}>
+      {livrosFiltrados.length} livro(s) encontrado(s)
+    </Text>
+
+    <View style={styles.grade}>
+      {livrosFiltrados.map((livro) => (
+        <TouchableOpacity
+          key={livro.id}
+          style={[
+            styles.cardLivro,
+            { width: `${100 / colunas - 1.5}%` },
+          ]}
+          activeOpacity={0.8}
+          onPress={() => abrirLivro(livro)}
+        >
+          <View style={styles.molduraCapa}>
+            <Image
+              source={
+                livro.capaUrl
+                  ? { uri: livro.capaUrl }
+                  : require('../assets/jucaa.png')
+              }
+              style={styles.capa}
+              resizeMode="contain"
+            />
+          </View>
+
+          <Text style={styles.textoLivro}>{livro.titulo}</Text>
+
+          <Text style={styles.textoAutor}>
+            Autor: {livro.autor}
           </Text>
-        )}
+
+          <Text style={styles.textoGenero}>
+            Gênero: {livro.genero}
+          </Text>
+        </TouchableOpacity>
+      ))}
+    </View>
+
+    {livrosFiltrados.length === 0 && (
+      <Text style={styles.semResultado}>
+        Nenhum livro encontrado.
+      </Text>
+    )}
+  </>
+)}
       </ScrollView>
     </SafeAreaView>
   );
