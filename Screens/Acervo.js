@@ -111,7 +111,7 @@ useEffect(() => {
       } else {
         correspondePesquisa =
           livro.titulo.toLocaleLowerCase('pt-BR').includes(termo) ||
-          livro.autor.toLocaleLowerCase('pt-BR').includes(termo) ||
+          String(livro.autor || '').toLocaleLowerCase('pt-BR').includes(termo) ||
           livro.genero.toLocaleLowerCase('pt-BR').includes(termo);
       }
     }
@@ -307,48 +307,6 @@ useEffect(() => {
           </View>
         )}
 
-        {/* LISTA DE LIVROS */}
-        <Text style={styles.titulo}>Lista de Livros:</Text>
-
-        <Text style={styles.resultado}>
-          {livrosFiltrados.length} livro(s) encontrado(s)
-        </Text>
-
-        <View style={styles.grade}>
-          {livrosFiltrados.map((livro, index) => (
-            <TouchableOpacity
-              key={`${livro.titulo}-${index}`}
-              style={[
-                styles.cardLivro,
-                { width: `${100 / colunas - 1.5}%` },
-              ]}
-              activeOpacity={0.8}
-              onPress={() => abrirLivro(livro)}
-            >
-              <View style={styles.molduraCapa}>
-                <Image
-  source={
-    livro.capaUrl
-      ? { uri: livro.capaUrl }
-      : require('../assets/jucaa.png')
-  }
-  style={styles.capa}
-  resizeMode="contain"
-/>
-              </View>
-
-              <Text style={styles.textoLivro}>{livro.titulo}</Text>
-
-              <Text style={styles.textoAutor}>
-                Autor: {livro.autor}
-              </Text>
-
-              <Text style={styles.textoGenero}>
-                Gênero: {livro.genero}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
 
         {/* LISTA DE LIVROS */}
 <Text style={styles.titulo}>Lista de Livros:</Text>

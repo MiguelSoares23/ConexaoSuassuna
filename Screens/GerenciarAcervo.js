@@ -94,8 +94,7 @@ const [migrando, setMigrando] = useState(false);
   const [genero, setGenero] = useState('');
   const [isbn, setIsbn] = useState('');
   const [capaUrl, setCapaUrl] = useState('');
-  const [disponivel, setDisponivel] = useState(true);
-
+const [quantidadeTotal, setQuantidadeTotal] = useState('1');
   const [livroEditando, setLivroEditando] = useState(null);
   const [ehAdmin, setEhAdmin] = useState(false);
   const [carregando, setCarregando] = useState(true);
@@ -243,7 +242,9 @@ const migrarLivrosAntigos = () => {
                 genero: livro.genero,
                 isbn: '',
                 capaUrl: capaUrl,
-                disponivel: true,
+                quantidadeTotal: 1,
+quantidadeDisponivel: 1,
+disponivel: true,
                 criadoEm: serverTimestamp()
               });
 
@@ -279,77 +280,110 @@ const migrarLivrosAntigos = () => {
 
   // Limpa o formulário
   function limparFormulario() {
-    setTitulo('');
-    setAutor('');
-    setGenero('');
-    setIsbn('');
-    setCapaUrl('');
-    setDisponivel(true);
-    setLivroEditando(null);
-  }
+  setTitulo('');
+  setAutor('');
+  setGenero('');
+  setIsbn('');
+  setCapaUrl('');
+  setQuantidadeTotal('1');
+  setLivroEditando(null);
+}
 
   // Preenche o formulário para edição
   function editarLivro(livro) {
-    setTitulo(livro.titulo || '');
-    setAutor(livro.autor || '');
-    setGenero(livro.genero || '');
-    setIsbn(livro.isbn || '');
-    setCapaUrl(livro.capaUrl || '');
-    setDisponivel(livro.disponivel !== false);
-    setLivroEditando(livro.id);
-  }
+  setTitulo(livro.titulo || '');
+  setAutor(livro.autor || '');
+  setGenero(livro.genero || '');
+  setIsbn(livro.isbn || '');
+  setCapaUrl(livro.capaUrl || '');
+
+  setQuantidadeTotal(
+    String(livro.quantidadeTotal ?? 1)
+  );
+
+  setLivroEditando(livro.id);
+}
 
   // Cadastra ou atualiza um livro
   async function salvarLivro() {
-    if (!titulo.trim() || !autor.trim() || !genero.trim()) {
-      Alert.alert(
-        'Atenção',
-        'Preencha pelo menos o título, o autor e o gênero.'
+  if (!titulo.trim() || !autor.trim() || !genero.trim()) {
+    Alert.alert('Atenção', 'Preencha título, autor e gênero.');
+    return;
+  }
+
+  const total = Number(quantidadeTotal);
+
+  if (!Number.isInteger(total) || total < 1) {
+    Alert.alert('Atenção', 'Informe uma quantidade válida de exemplares.');
+    return;
+  }
+
+  try {
+    setSalvando(true);
+
+    let disponiveis = total;
+
+    if (livroEditando) {
+      const livroAtual = livros.find(
+        (item) => item.id === livroEditando
       );
-      return;
-    }
 
-    try {
-      setSalvando(true);
+      const totalAntigo = Number(livroAtual?.quantidadeTotal ?? 1);
 
-      const dadosLivro = {
-        titulo: titulo.trim(),
-        autor: autor.trim(),
-        genero: genero.trim(),
-        isbn: isbn.trim(),
-        capaUrl: capaUrl.trim(),
-        disponivel: disponivel,
-      };
+      const disponiveisAntigos = Number(
+        livroAtual?.quantidadeDisponivel ??
+        (livroAtual?.disponivel === false ? 0 : 1)
+      );
 
-      if (livroEditando) {
-        const livroRef = doc(db, 'livros', livroEditando);
+      const ocupados = totalAntigo - disponiveisAntigos;
 
-        await updateDoc(livroRef, dadosLivro);
-
-        Alert.alert('Sucesso', 'Livro atualizado com sucesso!');
-      } else {
-        await addDoc(collection(db, 'livros'), {
-          ...dadosLivro,
-          criadoEm: serverTimestamp(),
-        });
-
-        Alert.alert('Sucesso', 'Livro cadastrado com sucesso!');
+      if (total < ocupados) {
+        Alert.alert(
+          'Atenção',
+          `Existem ${ocupados} exemplar(es) reservados ou emprestados. A quantidade total não pode ser menor que esse número.`
+        );
+        return;
       }
 
-      limparFormulario();
+      disponiveis = total - ocupados;
+    }
 
-    } catch (erro) {
-      console.log('Erro ao salvar livro:', erro);
+    const dadosLivro = {
+      titulo: titulo.trim(),
+      autor: autor.trim(),
+      genero: genero.trim(),
+      isbn: isbn.trim(),
+      capaUrl: capaUrl.trim(),
+      quantidadeTotal: total,
+      quantidadeDisponivel: disponiveis,
+      disponivel: disponiveis > 0,
+    };
 
-      Alert.alert(
-        'Erro',
-        'Não foi possível salvar o livro. Verifique sua conexão e as regras do Firestore.'
+    if (livroEditando) {
+      await updateDoc(
+        doc(db, 'livros', livroEditando),
+        dadosLivro
       );
 
-    } finally {
-      setSalvando(false);
+      Alert.alert('Sucesso', 'Livro atualizado!');
+    } else {
+      await addDoc(collection(db, 'livros'), {
+        ...dadosLivro,
+        criadoEm: serverTimestamp(),
+      });
+
+      Alert.alert('Sucesso', 'Livro cadastrado!');
     }
+
+    limparFormulario();
+
+  } catch (erro) {
+    console.log('Erro ao salvar livro:', erro);
+    Alert.alert('Erro', 'Não foi possível salvar o livro.');
+  } finally {
+    setSalvando(false);
   }
+}
 
   // Exclui um livro
   function confirmarExclusao(livro) {
@@ -490,18 +524,18 @@ const migrarLivrosAntigos = () => {
           autoCapitalize="none"
           keyboardType="url"
         />
+<Text style={styles.label}>Quantidade de exemplares *</Text>
 
-        <Text style={styles.label}>Disponibilidade</Text>
+<TextInput
+  style={styles.input}
+  placeholder="Ex.: 5"
+  placeholderTextColor="#666"
+  value={quantidadeTotal}
+  onChangeText={setQuantidadeTotal}
+  keyboardType="numeric"
+/>
 
-        <TouchableOpacity
-          style={styles.botaoDisponibilidade}
-          onPress={() => setDisponivel(!disponivel)}
-        >
-          <Text style={styles.textoDisponibilidade}>
-            {disponivel ? 'Disponível' : 'Indisponível'}
-          </Text>
-        </TouchableOpacity>
-
+        
         <TouchableOpacity
           style={[
             styles.botaoSalvar,
@@ -561,10 +595,15 @@ const migrarLivrosAntigos = () => {
             </Text>
 
             <Text style={styles.informacao}>
-              Situação: {livro.disponivel !== false
-                ? 'Disponível'
-                : 'Indisponível'}
-            </Text>
+  Exemplares totais: {livro.quantidadeTotal ?? 1}
+</Text>
+
+<Text style={styles.informacao}>
+  Exemplares disponíveis: {
+    livro.quantidadeDisponivel ??
+    (livro.disponivel === false ? 0 : 1)
+  }
+</Text>
 
             <View style={styles.acoes}>
               <TouchableOpacity
@@ -664,21 +703,6 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: '#000',
     marginBottom: 15,
-  },
-
-  botaoDisponibilidade: {
-    backgroundColor: '#fff',
-    borderWidth: 1,
-    borderColor: '#315D20',
-    borderRadius: 6,
-    padding: 13,
-    marginBottom: 18,
-  },
-
-  textoDisponibilidade: {
-    color: '#145000',
-    fontWeight: 'bold',
-    textAlign: 'center',
   },
 
   botaoSalvar: {
