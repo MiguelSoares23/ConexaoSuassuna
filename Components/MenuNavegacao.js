@@ -1,5 +1,5 @@
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 
 import {
   View,
@@ -9,14 +9,45 @@ import {
 } from 'react-native';
 
 import { signOut } from 'firebase/auth';
-import { auth } from '../firebaseConfig';
+import { doc, getDoc } from 'firebase/firestore';
+
+import { auth, db } from '../firebaseConfig';
 
 export default function MenuNavegacao({ navigation, tipo }) {
   const [aberto, setAberto] = useState(false);
+  const [tipoAtual, setTipoAtual] = useState(tipo || '');
+
+  useEffect(() => {
+    setTipoAtual(tipo || '');
+
+    async function buscarTipoUsuario() {
+      try {
+        const usuario = auth.currentUser;
+
+        if (!usuario) return;
+
+        const usuarioRef = doc(db, 'usuarios', usuario.uid);
+        const usuarioSnap = await getDoc(usuarioRef);
+
+        if (usuarioSnap.exists()) {
+          setTipoAtual(usuarioSnap.data().tipo);
+        }
+      } catch (erro) {
+        console.log('Erro ao verificar tipo do usuário:', erro);
+      }
+    }
+
+    if (!tipo) {
+      buscarTipoUsuario();
+    }
+  }, [tipo]);
 
   function navegar(tela) {
     setAberto(false);
-    navigation.navigate(tela);
+
+    navigation.navigate(tela, {
+      tipo: tipoAtual,
+    });
   }
 
   async function sair() {
@@ -28,6 +59,8 @@ export default function MenuNavegacao({ navigation, tipo }) {
       alert('Não foi possível sair da conta.');
     }
   }
+
+  const administrador = ['adm', 'bibliotecario'].includes(tipoAtual);
 
   return (
     <View style={styles.container}>
@@ -53,7 +86,7 @@ export default function MenuNavegacao({ navigation, tipo }) {
             <Text style={styles.opcao}>Avisos</Text>
           </TouchableOpacity>
 
-          {tipo === 'adm' && (
+          {administrador && (
             <TouchableOpacity
               onPress={() => navegar('GerenciarAcervo')}
             >
@@ -61,13 +94,13 @@ export default function MenuNavegacao({ navigation, tipo }) {
             </TouchableOpacity>
           )}
 
-          {tipo === 'adm' && (
-  <TouchableOpacity
-    onPress={() => navegar('GerenciarReservas')}
-  >
-    <Text style={styles.opcao}>Gerenciar reservas</Text>
-  </TouchableOpacity>
-)}
+          {administrador && (
+            <TouchableOpacity
+              onPress={() => navegar('GerenciarReservas')}
+            >
+              <Text style={styles.opcao}>Gerenciar reservas</Text>
+            </TouchableOpacity>
+          )}
 
           <TouchableOpacity
             onPress={() => navegar('MinhasReservas')}

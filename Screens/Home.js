@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import MenuNavegacao from '../Components/MenuNavegacao';
 
 import {
@@ -10,9 +10,69 @@ import {
   ScrollView,
   TextInput,
   TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 
+import { collection, onSnapshot } from 'firebase/firestore';
+import { db } from '../firebaseConfig';
+
 export default function Home({ navigation, route }) {
+  const [livros, setLivros] = useState([]);
+  const [carregando, setCarregando] = useState(true);
+
+  // BUSCAR LIVROS DO FIRESTORE
+  useEffect(() => {
+    const referencia = collection(db, 'livros');
+
+    const cancelar = onSnapshot(
+      referencia,
+      (snapshot) => {
+        const lista = snapshot.docs.map((documento) => ({
+          id: documento.id,
+          ...documento.data(),
+        }));
+
+        // Organizar os livros pelo título
+        lista.sort((a, b) =>
+          (a.titulo || '').localeCompare(b.titulo || '')
+        );
+
+        setLivros(lista);
+        setCarregando(false);
+      },
+      (erro) => {
+        console.log('Erro ao carregar livros:', erro);
+        setCarregando(false);
+      }
+    );
+
+    return () => cancelar();
+  }, []);
+
+  // ABRIR O ACERVO
+  function abrirAcervo() {
+    navigation.navigate('Acervo', {
+      tipo: route?.params?.tipo,
+    });
+  }
+
+  // MONTAR ENDEREÇO DA CAPA
+  function obterCapa(livro) {
+    if (livro.capaUrl) {
+      return { uri: livro.capaUrl };
+    }
+
+    const isbn = livro.isbn || livro.ISBN;
+
+    if (isbn) {
+      return {
+        uri: `https://covers.openlibrary.org/b/isbn/${isbn}-L.jpg?default=false`,
+      };
+    }
+
+    return require('../assets/jucaa.png');
+  }
+
   return (
     <View style={styles.container}>
 
@@ -24,22 +84,22 @@ export default function Home({ navigation, route }) {
       >
 
         {/* CABEÇALHO */}
-<View style={styles.header}>
+        <View style={styles.header}>
 
-  <Image
-    source={require('../assets/jucaa.png')}
-    style={styles.logo}
-    resizeMode="contain"
-  />
+          <Image
+            source={require('../assets/jucaa.png')}
+            style={styles.logo}
+            resizeMode="contain"
+          />
 
-  <View style={{ flex: 1 }} />
+          <View style={{ flex: 1 }} />
 
-  <MenuNavegacao
-    navigation={navigation}
-    tipo={route?.params?.tipo}
-  />
+          <MenuNavegacao
+            navigation={navigation}
+            tipo={route?.params?.tipo}
+          />
 
-</View>
+        </View>
 
         {/* PESQUISA */}
         <View style={styles.pesquisaContainer}>
@@ -47,6 +107,7 @@ export default function Home({ navigation, route }) {
             style={styles.pesquisa}
             placeholder="Pesquisar livros..."
             placeholderTextColor="#B8C9B0"
+            onFocus={abrirAcervo}
           />
 
           <Text style={styles.lupa}>
@@ -54,70 +115,55 @@ export default function Home({ navigation, route }) {
           </Text>
         </View>
 
-        {/* LIVROS POPULARES */}
+        {/* LIVROS DO FIRESTORE */}
         <View style={styles.secao}>
 
           <Text style={styles.tituloSecao}>
             Livros Populares:
           </Text>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.listaLivros}
-          >
+          {carregando ? (
+            <ActivityIndicator
+              size="large"
+              color="#145000"
+              style={{ marginVertical: 25 }}
+            />
+          ) : livros.length === 0 ? (
+            <Text style={styles.mensagem}>
+              Nenhum livro cadastrado no acervo ainda.
+            </Text>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.listaLivros}
+            >
 
-            {/* LIVRO 1 */}
-            <TouchableOpacity style={styles.cardLivro}>
-              <Image
-                source={{
-                  uri: 'https://covers.openlibrary.org/b/isbn/9788535914849-L.jpg'
-                }}
-                style={styles.capa}
-              />
-            </TouchableOpacity>
+              {livros.map((livro) => (
+                <TouchableOpacity
+                  key={livro.id}
+                  style={styles.cardLivro}
+                  onPress={abrirAcervo}
+                >
+                  <Image
+                    source={obterCapa(livro)}
+                    style={styles.capa}
+                    resizeMode="cover"
+                  />
 
-            {/* LIVRO 2 */}
-            <TouchableOpacity style={styles.cardLivro}>
-              <Image
-                source={{
-                  uri: 'https://covers.openlibrary.org/b/isbn/9788563560141-L.jpg'
-                }}
-                style={styles.capa}
-              />
-            </TouchableOpacity>
+                  <Text
+                    style={styles.nomeLivro}
+                    numberOfLines={2}
+                  >
+                    {livro.titulo || 'Livro sem título'}
+                  </Text>
 
-            {/* LIVRO 3 */}
-            <TouchableOpacity style={styles.cardLivro}>
-              <Image
-                source={{
-                  uri: 'https://covers.openlibrary.org/b/isbn/9788532505704-L.jpg'
-                }}
-                style={styles.capa}
-              />
-            </TouchableOpacity>
+                </TouchableOpacity>
+              ))}
 
-            {/* LIVRO 4 */}
-            <TouchableOpacity style={styles.cardLivro}>
-              <Image
-                source={{
-                  uri: 'https://covers.openlibrary.org/b/isbn/9788532530782-L.jpg'
-                }}
-                style={styles.capa}
-              />
-            </TouchableOpacity>
+            </ScrollView>
+          )}
 
-            {/* LIVRO 5 */}
-            <TouchableOpacity style={styles.cardLivro}>
-              <Image
-                source={{
-                  uri: 'https://covers.openlibrary.org/b/isbn/9781449337711-L.jpg'
-                }}
-                style={styles.capa}
-              />
-            </TouchableOpacity>
-
-          </ScrollView>
         </View>
 
         {/* AVISOS RECENTES */}
@@ -298,6 +344,13 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
 
+  mensagem: {
+    marginHorizontal: 25,
+    color: '#145000',
+    fontSize: 14,
+    marginBottom: 20,
+  },
+
   // LIVROS
   listaLivros: {
     paddingHorizontal: 8,
@@ -305,19 +358,26 @@ const styles = StyleSheet.create({
 
   cardLivro: {
     width: 115,
-    height: 145,
+    minHeight: 175,
     backgroundColor: '#145000',
     marginHorizontal: 6,
     borderRadius: 3,
     padding: 7,
     alignItems: 'center',
-    justifyContent: 'center',
   },
 
   capa: {
     width: '100%',
-    height: '100%',
+    height: 125,
     resizeMode: 'cover',
+  },
+
+  nomeLivro: {
+    color: '#fff',
+    fontSize: 11,
+    fontWeight: '700',
+    textAlign: 'center',
+    marginTop: 6,
   },
 
   // AVISOS

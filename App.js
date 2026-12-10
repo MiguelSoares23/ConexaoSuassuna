@@ -13,6 +13,7 @@ import SelecaoPerfil from './Screens/SelecaoPerfil';
 import GerenciarAcervo from './Screens/GerenciarAcervo';
 import MinhasReservas from './Screens/MinhasReservas';
 import GerenciarReservas from './Screens/GerenciarReservas';
+import FeedLiterario from './Screens/FeedLiterario';
 
 const Stack = createNativeStackNavigator();
 
@@ -26,50 +27,16 @@ export default function App() {
         }}
       >
 
-        <Stack.Screen
-          name="SelecaoPerfil"
-          component={SelecaoPerfil}
-        />
-
-        <Stack.Screen
-          name="Login"
-          component={Login}
-        />
-
-        <Stack.Screen
-          name="Cadastro"
-          component={Cadastro}
-        />
-
-        <Stack.Screen
-          name="Home"
-          component={Home}
-        />
-
-        <Stack.Screen
-          name="Acervo"
-          component={Acervo}
-        />
-
-        <Stack.Screen
-          name="Avisos"
-          component={Avisos}
-        />
-
-        <Stack.Screen
-  name="GerenciarAcervo"
-  component={GerenciarAcervo}
-/>
-
-<Stack.Screen
-  name="MinhasReservas"
-  component={MinhasReservas}
-/>
-
-<Stack.Screen
-  name="GerenciarReservas"
-  component={GerenciarReservas}
-/>
+        <Stack.Screen name="SelecaoPerfil" component={SelecaoPerfil} />
+        <Stack.Screen name="Login" component={Login} />
+        <Stack.Screen name="Cadastro" component={Cadastro} />
+        <Stack.Screen name="Home" component={Home} />
+        <Stack.Screen name="Acervo" component={Acervo} />
+        <Stack.Screen name="Avisos" component={Avisos} />
+        <Stack.Screen name="GerenciarAcervo" component={GerenciarAcervo} />
+        <Stack.Screen name="MinhasReservas" component={MinhasReservas} />
+        <Stack.Screen name="GerenciarReservas" component={GerenciarReservas} />
+        <Stack.Screen name="FeedLiterario" component={FeedLiterario} />
 
       </Stack.Navigator>
     </NavigationContainer>
