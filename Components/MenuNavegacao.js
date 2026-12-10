@@ -61,6 +61,14 @@ export default function MenuNavegacao({ navigation, tipo }) {
             </TouchableOpacity>
           )}
 
+          {tipo === 'adm' && (
+  <TouchableOpacity
+    onPress={() => navegar('GerenciarReservas')}
+  >
+    <Text style={styles.opcao}>Gerenciar reservas</Text>
+  </TouchableOpacity>
+)}
+
           <TouchableOpacity
             onPress={() => navegar('MinhasReservas')}
           >

@@ -11,6 +11,8 @@ import Acervo from './Screens/Acervo';
 import Avisos from './Screens/Avisos';
 import SelecaoPerfil from './Screens/SelecaoPerfil';
 import GerenciarAcervo from './Screens/GerenciarAcervo';
+import MinhasReservas from './Screens/MinhasReservas';
+import GerenciarReservas from './Screens/GerenciarReservas';
 
 const Stack = createNativeStackNavigator();
 
@@ -57,6 +59,16 @@ export default function App() {
         <Stack.Screen
   name="GerenciarAcervo"
   component={GerenciarAcervo}
+/>
+
+<Stack.Screen
+  name="MinhasReservas"
+  component={MinhasReservas}
+/>
+
+<Stack.Screen
+  name="GerenciarReservas"
+  component={GerenciarReservas}
 />
 
       </Stack.Navigator>

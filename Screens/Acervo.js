@@ -16,9 +16,16 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-import { collection, onSnapshot } from 'firebase/firestore';
-import { db } from '../firebaseConfig';
+import {
+  collection,
+  onSnapshot,
+  doc,
+  getDoc,
+  addDoc,
+  serverTimestamp,
+} from 'firebase/firestore';
 
+import { db, auth } from '../firebaseConfig';
 
 const categorias = [
   { nome: 'Gênero', valor: 'genero' },
@@ -139,15 +146,81 @@ useEffect(() => {
     setOpcoesAbertas(false);
   }
 
-  function abrirLivro(livro) {
+  
+async function reservarLivro(livro) {
+  const usuario = auth.currentUser;
+
+  if (!usuario) {
+    Alert.alert('Atenção', 'Faça login para reservar um livro.');
+    return;
+  }
+
+  try {
+    const usuarioRef = doc(db, 'usuarios', usuario.uid);
+    const usuarioSnap = await getDoc(usuarioRef);
+
+    if (!usuarioSnap.exists()) {
+      Alert.alert('Erro', 'Dados do usuário não encontrados.');
+      return;
+    }
+
+    const disponiveis =
+      typeof livro.quantidadeDisponivel === 'number'
+        ? livro.quantidadeDisponivel
+        : livro.disponivel
+        ? 1
+        : 0;
+
+    if (disponiveis <= 0) {
+      Alert.alert('Indisponível', 'Não há exemplares disponíveis.');
+      return;
+    }
+
+    const dadosUsuario = usuarioSnap.data();
+
+    await addDoc(collection(db, 'reservas'), {
+      livroId: livro.id,
+      tituloLivro: livro.titulo,
+      usuarioId: usuario.uid,
+      nomeUsuario: dadosUsuario.nome || 'Usuário',
+      matricula: dadosUsuario.matricula || '',
+      email: dadosUsuario.email || usuario.email || '',
+      status: 'solicitada',
+      criadoEm: serverTimestamp(),
+    });
+
+    Alert.alert(
+      'Reserva solicitada!',
+      'Sua solicitação foi registrada com sucesso.'
+    );
+
+  } catch (erro) {
+    console.log('Erro ao reservar livro:', erro);
+    Alert.alert('Erro', 'Não foi possível realizar a reserva.');
+  }
+}
+
+function abrirLivro(livro) {
+  const disponiveis =
+    typeof livro.quantidadeDisponivel === 'number'
+      ? livro.quantidadeDisponivel
+      : livro.disponivel
+      ? 1
+      : 0;
+
   Alert.alert(
     livro.titulo,
-    `Autor: ${livro.autor}\nGênero: ${livro.genero}\nDisponibilidade: ${
-      livro.disponivel ? 'Disponível' : 'Indisponível'
-    }`,
-    [{ text: 'Fechar' }]
+    `Autor: ${livro.autor}\nGênero: ${livro.genero}\nExemplares disponíveis: ${disponiveis}`,
+    [
+      { text: 'Fechar', style: 'cancel' },
+      {
+        text: 'Reservar',
+        onPress: () => reservarLivro(livro),
+      },
+    ]
   );
 }
+
 
   return (
     <SafeAreaView style={styles.container}>
