@@ -64,7 +64,6 @@ export default function MenuNavegacao({ navigation, tipo }) {
 
   return (
     <View style={styles.container}>
-
       <TouchableOpacity
         style={styles.botao}
         onPress={() => setAberto(!aberto)}
@@ -75,7 +74,6 @@ export default function MenuNavegacao({ navigation, tipo }) {
 
       {aberto && (
         <View style={styles.menu}>
-
           <TouchableOpacity onPress={() => navegar('Home')}>
             <Text style={styles.opcao}>Início</Text>
           </TouchableOpacity>
@@ -84,6 +82,10 @@ export default function MenuNavegacao({ navigation, tipo }) {
             <>
               <TouchableOpacity onPress={() => navegar('Avisos')}>
                 <Text style={styles.opcao}>Avisos</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity onPress={() => navegar('GerenciarAvisos')}>
+                <Text style={styles.opcao}>Gerenciar avisos</Text>
               </TouchableOpacity>
 
               <TouchableOpacity onPress={() => navegar('GerenciarAcervo')}>
@@ -119,16 +121,13 @@ export default function MenuNavegacao({ navigation, tipo }) {
           <TouchableOpacity onPress={sair}>
             <Text style={styles.opcaoSair}>Sair da conta</Text>
           </TouchableOpacity>
-
         </View>
       )}
-
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     position: 'relative',
     zIndex: 10,
@@ -177,5 +176,4 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 15,
   },
-
 });

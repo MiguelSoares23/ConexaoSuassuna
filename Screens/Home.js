@@ -13,12 +13,20 @@ import {
   ActivityIndicator,
 } from 'react-native';
 
-import { collection, onSnapshot } from 'firebase/firestore';
+import {
+  collection,
+  onSnapshot,
+  query,
+  orderBy,
+} from 'firebase/firestore';
+
 import { db } from '../firebaseConfig';
 
 export default function Home({ navigation, route }) {
   const [livros, setLivros] = useState([]);
+  const [avisos, setAvisos] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [carregandoAvisos, setCarregandoAvisos] = useState(true);
 
   // BUSCAR LIVROS DO FIRESTORE
   useEffect(() => {
@@ -32,7 +40,6 @@ export default function Home({ navigation, route }) {
           ...documento.data(),
         }));
 
-        // Organizar os livros pelo título
         lista.sort((a, b) =>
           (a.titulo || '').localeCompare(b.titulo || '')
         );
@@ -49,11 +56,53 @@ export default function Home({ navigation, route }) {
     return () => cancelar();
   }, []);
 
+  // BUSCAR AVISOS REAIS DO FIRESTORE
+  useEffect(() => {
+    const consulta = query(
+      collection(db, 'avisos'),
+      orderBy('criadoEm', 'desc')
+    );
+
+    const cancelar = onSnapshot(
+      consulta,
+      (snapshot) => {
+        const lista = snapshot.docs.map((documento) => ({
+          id: documento.id,
+          ...documento.data(),
+        }));
+
+        setAvisos(lista);
+        setCarregandoAvisos(false);
+      },
+      (erro) => {
+        console.log('Erro ao carregar avisos:', erro);
+        setCarregandoAvisos(false);
+      }
+    );
+
+    return () => cancelar();
+  }, []);
+
   // ABRIR O ACERVO
   function abrirAcervo() {
     navigation.navigate('Acervo', {
       tipo: route?.params?.tipo,
     });
+  }
+
+  // ABRIR AVISO SELECIONADO
+  function abrirAviso(aviso) {
+    navigation.navigate('Avisos', {
+      tipo: route?.params?.tipo,
+      avisoId: aviso.id,
+    });
+  }
+
+  // FORMATAR DATA DO AVISO
+  function formatarData(data) {
+    if (!data) return 'Data não disponível';
+
+    return data.toDate().toLocaleDateString('pt-BR');
   }
 
   // MONTAR ENDEREÇO DA CAPA
@@ -75,17 +124,13 @@ export default function Home({ navigation, route }) {
 
   return (
     <View style={styles.container}>
-
-      {/* CONTEÚDO COM ROLAGEM */}
       <ScrollView
         style={styles.scrollView}
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
       >
-
         {/* CABEÇALHO */}
         <View style={styles.header}>
-
           <Image
             source={require('../assets/jucaa.png')}
             style={styles.logo}
@@ -98,7 +143,6 @@ export default function Home({ navigation, route }) {
             navigation={navigation}
             tipo={route?.params?.tipo}
           />
-
         </View>
 
         {/* PESQUISA */}
@@ -110,14 +154,11 @@ export default function Home({ navigation, route }) {
             onFocus={abrirAcervo}
           />
 
-          <Text style={styles.lupa}>
-            🔍
-          </Text>
+          <Text style={styles.lupa}>🔍</Text>
         </View>
 
         {/* LIVROS DO FIRESTORE */}
         <View style={styles.secao}>
-
           <Text style={styles.tituloSecao}>
             Livros Populares:
           </Text>
@@ -138,7 +179,6 @@ export default function Home({ navigation, route }) {
               showsHorizontalScrollIndicator={false}
               contentContainerStyle={styles.listaLivros}
             >
-
               {livros.map((livro) => (
                 <TouchableOpacity
                   key={livro.id}
@@ -157,81 +197,69 @@ export default function Home({ navigation, route }) {
                   >
                     {livro.titulo || 'Livro sem título'}
                   </Text>
-
                 </TouchableOpacity>
               ))}
-
             </ScrollView>
           )}
-
         </View>
 
-        {/* AVISOS RECENTES */}
+        {/* AVISOS REAIS */}
         <View style={styles.secaoAvisos}>
-
           <Text style={styles.tituloSecao}>
             Avisos Recentes:
           </Text>
 
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.listaAvisos}
-          >
+          {carregandoAvisos ? (
+            <ActivityIndicator
+              size="large"
+              color="#145000"
+              style={{ marginVertical: 20 }}
+            />
+          ) : avisos.length === 0 ? (
+            <Text style={styles.mensagem}>
+              Nenhum aviso publicado no momento.
+            </Text>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.listaAvisos}
+            >
+              {avisos.slice(0, 6).map((aviso) => (
+                <TouchableOpacity
+                  key={aviso.id}
+                  style={styles.cardAviso}
+                  activeOpacity={0.75}
+                  onPress={() => abrirAviso(aviso)}
+                >
+                  <Text
+                    style={styles.tituloAviso}
+                    numberOfLines={2}
+                  >
+                    {aviso.titulo}
+                  </Text>
 
-            <View style={styles.cardAviso}>
-              <Text style={styles.textoAviso}>
-                📚 Novidades no Acervo:{'\n'}
-                Novos mundos chegaram! Confira os últimos livros cadastrados!
-              </Text>
-            </View>
+                  <Text
+                    style={styles.textoAviso}
+                    numberOfLines={3}
+                  >
+                    {aviso.mensagem}
+                  </Text>
 
-            <View style={styles.cardAviso}>
-              <Text style={styles.textoAviso}>
-                ⏳ Lembrete de Prazo:{'\n'}
-                Não deixe para a última hora. Renove suas reservas hoje mesmo.
-              </Text>
-            </View>
-
-            <View style={styles.cardAviso}>
-              <Text style={styles.textoAviso}>
-                📖 Destaque da Semana:{'\n'}
-                Livro recomendado da semana. Confira no acervo!
-              </Text>
-            </View>
-
-            <View style={styles.cardAviso}>
-              <Text style={styles.textoAviso}>
-                📅 Funcionamento:{'\n'}
-                Atenção ao horário. Confira o expediente da biblioteca.
-              </Text>
-            </View>
-
-            <View style={styles.cardAviso}>
-              <Text style={styles.textoAviso}>
-                ⚠️ Regularização:{'\n'}
-                Comunicado sobre multas. Saiba como ficar em dia.
-              </Text>
-            </View>
-
-            <View style={styles.cardAviso}>
-              <Text style={styles.textoAviso}>
-                📚 Espaço TCC:{'\n'}
-                Entrega de trabalhos acadêmicos. Orientações para o depósito.
-              </Text>
-            </View>
-
-          </ScrollView>
+                  <Text style={styles.dataAviso}>
+                    {formatarData(aviso.criadoEm)}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
         </View>
 
-        {/* ESPAÇO ANTES DO RODAPÉ */}
         <View style={styles.espacoFooter} />
-
       </ScrollView>
 
       {/* RODAPÉ FIXO */}
       <View style={styles.footer}>
-
         <Text style={styles.footerTexto}>
           Biblioteca Ariano Suassuna
         </Text>
@@ -239,15 +267,12 @@ export default function Home({ navigation, route }) {
         <Text style={styles.footerSubtexto}>
           IFPE - Campus Jaboatão dos Guararapes
         </Text>
-
       </View>
-
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-
   container: {
     flex: 1,
     backgroundColor: '#9BC583',
@@ -261,7 +286,6 @@ const styles = StyleSheet.create({
     paddingBottom: 0,
   },
 
-  // CABEÇALHO
   header: {
     width: '100%',
     minHeight: 105,
@@ -277,30 +301,6 @@ const styles = StyleSheet.create({
     resizeMode: 'contain',
   },
 
-  menu: {
-    flex: 1,
-    marginLeft: 5,
-  },
-
-  menuConteudo: {
-    alignItems: 'center',
-    paddingRight: 10,
-  },
-
-  menuTexto: {
-    fontSize: 12,
-    color: '#000',
-    marginHorizontal: 9,
-    textDecorationLine: 'underline',
-    fontWeight: '600',
-  },
-
-  menuAtivo: {
-    fontWeight: '900',
-    textDecorationLine: 'none',
-  },
-
-  // PESQUISA
   pesquisaContainer: {
     height: 40,
     marginHorizontal: 15,
@@ -327,7 +327,6 @@ const styles = StyleSheet.create({
     fontSize: 17,
   },
 
-  // SEÇÕES
   secao: {
     marginTop: 5,
   },
@@ -351,7 +350,6 @@ const styles = StyleSheet.create({
     marginBottom: 20,
   },
 
-  // LIVROS
   listaLivros: {
     paddingHorizontal: 8,
   },
@@ -380,34 +378,45 @@ const styles = StyleSheet.create({
     marginTop: 6,
   },
 
-  // AVISOS
   listaAvisos: {
     paddingHorizontal: 8,
   },
 
   cardAviso: {
     width: 175,
-    minHeight: 105,
+    minHeight: 125,
     backgroundColor: '#145000',
     marginHorizontal: 6,
-    padding: 9,
+    padding: 10,
     borderRadius: 3,
-    justifyContent: 'center',
+    justifyContent: 'space-between',
+  },
+
+  tituloAviso: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '900',
+    marginBottom: 7,
   },
 
   textoAviso: {
-    color: '#fff',
+    color: '#FFFFFF',
     fontSize: 12,
     lineHeight: 16,
-    fontWeight: '700',
+    fontWeight: '600',
   },
 
-  // ESPAÇO ANTES DO RODAPÉ
+  dataAviso: {
+    color: '#FFFFFF',
+    fontSize: 10,
+    marginTop: 10,
+    textAlign: 'right',
+  },
+
   espacoFooter: {
     height: 25,
   },
 
-  // RODAPÉ FIXO
   footer: {
     width: '100%',
     height: 70,
@@ -428,5 +437,4 @@ const styles = StyleSheet.create({
     fontSize: 10,
     marginTop: 4,
   },
-
 });

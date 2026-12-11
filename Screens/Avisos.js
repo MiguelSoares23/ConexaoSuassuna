@@ -12,6 +12,7 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  ActivityIndicator,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -28,46 +29,6 @@ import {
   orderBy,
 } from 'firebase/firestore';
 
-// AVISOS ANTIGOS MANTIDOS COMO EXEMPLOS
-const avisosExemplo = [
-  {
-    id: 'exemplo1',
-    titulo: 'Devoluções em Atraso',
-    mensagem:
-      'A partir de segunda-feira, iniciaremos a campanha "Páginas Limpas". Devolva seus livros atrasados sem o pagamento de multa administrativa. Aproveite para regularizar seu cadastro!',
-    data: '14/04/2026',
-    cor: '#FF2929',
-    dataOrdenacao: new Date(2026, 3, 14),
-  },
-  {
-    id: 'exemplo2',
-    titulo: 'Clube do Livro',
-    mensagem:
-      'As inscrições para o debate de maio estão abertas! O tema do mês será "Literatura Contemporânea e Tecnologia". Garanta sua vaga!',
-    data: '12/04/2026',
-    cor: '#FFFFFF',
-    dataOrdenacao: new Date(2026, 3, 12),
-  },
-  {
-    id: 'exemplo3',
-    titulo: 'Cuidado',
-    mensagem:
-      'Lembramos que não é permitido o consumo de alimentos ou bebidas (exceto água em garrafa fechada) próximo ao acervo físico para garantir a preservação das obras.',
-    data: '10/04/2026',
-    cor: '#FFF000',
-    dataOrdenacao: new Date(2026, 3, 10),
-  },
-  {
-    id: 'exemplo4',
-    titulo: 'Horário Especial',
-    mensagem:
-      'No feriado da próxima sexta-feira, a biblioteca operará em regime de plantão, das 09h às 13h.',
-    data: '08/04/2026',
-    cor: '#FFFFFF',
-    dataOrdenacao: new Date(2026, 3, 8),
-  },
-];
-
 const coresAvisos = [
   '#FFFFFF',
   '#FFF000',
@@ -77,11 +38,7 @@ const coresAvisos = [
 function formatarData(data) {
   if (!data) return 'Data não disponível';
 
-  const dataObjeto = data.toDate
-    ? data.toDate()
-    : new Date(data);
-
-  return dataObjeto.toLocaleDateString('pt-BR');
+  return data.toDate().toLocaleDateString('pt-BR');
 }
 
 export default function Avisos({ navigation, route }) {
@@ -91,7 +48,8 @@ export default function Avisos({ navigation, route }) {
     route?.params?.tipo || ''
   );
 
-  const [avisosBanco, setAvisosBanco] = useState([]);
+  const [avisos, setAvisos] = useState([]);
+  const [carregando, setCarregando] = useState(true);
 
   const larguraCartao = Math.min(width * 0.78, 260);
 
@@ -130,29 +88,38 @@ export default function Avisos({ navigation, route }) {
     const unsubscribe = onSnapshot(
       consulta,
       (snapshot) => {
-        const lista = snapshot.docs.map((item, index) => {
-          const dados = item.data();
+        
+const lista = snapshot.docs.map((item, index) => {
+  const dados = item.data();
 
-          return {
-            id: item.id,
-            titulo: dados.titulo,
-            mensagem: dados.mensagem,
-            data: formatarData(dados.criadoEm),
-            dataOrdenacao: dados.criadoEm?.toDate
-              ? dados.criadoEm.toDate()
-              : new Date(0),
-            cor: coresAvisos[index % coresAvisos.length],
-          };
-        });
+  return {
+    id: item.id,
+    titulo: dados.titulo,
+    mensagem: dados.mensagem,
+    data: formatarData(dados.criadoEm),
+    criadoEm: dados.criadoEm,
+    cor: coresAvisos[index % coresAvisos.length],
+  };
+});
 
-        setAvisosBanco(lista);
+const avisoSelecionado = route?.params?.avisoId;
+
+if (avisoSelecionado) {
+  lista.sort((a, b) => {
+    if (a.id === avisoSelecionado) return -1;
+    if (b.id === avisoSelecionado) return 1;
+    return 0;
+  });
+}
+
+setAvisos(lista);
+setCarregando(false);
+
       },
       (error) => {
         console.log('Erro ao carregar avisos:', error);
-        Alert.alert(
-          'Erro',
-          'Não foi possível carregar os avisos cadastrados.'
-        );
+        Alert.alert('Erro', 'Não foi possível carregar os avisos.');
+        setCarregando(false);
       }
     );
 
@@ -163,14 +130,6 @@ export default function Avisos({ navigation, route }) {
     'adm',
     'bibliotecario',
   ].includes(tipoAtual);
-
-  // JUNTAR AVISOS DO BANCO COM OS EXEMPLOS
-  const avisos = [
-    ...avisosBanco,
-    ...avisosExemplo,
-  ].sort((a, b) => {
-    return b.dataOrdenacao - a.dataOrdenacao;
-  });
 
   // MOSTRAR AVISO MAIS RECENTE
   function mostrarMaisRecente() {
@@ -185,6 +144,16 @@ export default function Avisos({ navigation, route }) {
       'Aviso mais recente',
       `${aviso.titulo}\n\n${aviso.mensagem}\n\nData: ${aviso.data}`
     );
+  }
+
+  // ABRIR EDIÇÃO DO AVISO
+  function abrirEdicao(aviso) {
+    if (!administrador) return;
+
+    navigation.navigate('GerenciarAvisos', {
+      tipo: tipoAtual,
+      aviso: aviso,
+    });
   }
 
   // ABRIR GERENCIAMENTO
@@ -245,48 +214,69 @@ export default function Avisos({ navigation, route }) {
           </View>
 
           {/* CARTÕES DE AVISOS */}
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.listaAvisos}
-          >
-            {avisos.map((aviso) => (
-              <View
-                key={aviso.id}
-                style={[
-                  styles.cartao,
-                  { width: larguraCartao },
-                ]}
-              >
-                <Text
+          {carregando ? (
+            <ActivityIndicator
+              size="large"
+              color="#194900"
+              style={styles.carregando}
+            />
+          ) : avisos.length === 0 ? (
+            <Text style={styles.semAvisos}>
+              Nenhum aviso publicado no momento.
+            </Text>
+          ) : (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.listaAvisos}
+            >
+              {avisos.map((aviso) => (
+                <TouchableOpacity
+                  key={aviso.id}
                   style={[
-                    styles.tituloAviso,
-                    { color: aviso.cor },
+                    styles.cartao,
+                    { width: larguraCartao },
                   ]}
+                  activeOpacity={administrador ? 0.75 : 1}
+                  disabled={!administrador}
+                  onPress={() => abrirEdicao(aviso)}
                 >
-                  {aviso.titulo}
-                </Text>
+                  <Text
+                    style={[
+                      styles.tituloAviso,
+                      { color: aviso.cor },
+                    ]}
+                  >
+                    {aviso.titulo}
+                  </Text>
 
-                <Text
-                  style={[
-                    styles.mensagemAviso,
-                    { color: aviso.cor },
-                  ]}
-                >
-                  {aviso.mensagem}
-                </Text>
+                  <Text
+                    style={[
+                      styles.mensagemAviso,
+                      { color: aviso.cor },
+                    ]}
+                  >
+                    {aviso.mensagem}
+                  </Text>
 
-                <Text
-                  style={[
-                    styles.dataAviso,
-                    { color: aviso.cor },
-                  ]}
-                >
-                  Data: {aviso.data}
-                </Text>
-              </View>
-            ))}
-          </ScrollView>
+                  <Text
+                    style={[
+                      styles.dataAviso,
+                      { color: aviso.cor },
+                    ]}
+                  >
+                    Data: {aviso.data}
+                  </Text>
+
+                  {administrador && (
+                    <Text style={styles.textoEditar}>
+                      Toque para editar
+                    </Text>
+                  )}
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
 
           <View style={styles.espacoInferior} />
         </ScrollView>
@@ -411,6 +401,27 @@ const styles = StyleSheet.create({
     fontWeight: '900',
     marginTop: 'auto',
     paddingTop: 20,
+  },
+
+  textoEditar: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    fontWeight: 'bold',
+    marginTop: 10,
+    textAlign: 'right',
+  },
+
+  carregando: {
+    marginTop: 35,
+  },
+
+  semAvisos: {
+    color: '#194900',
+    fontSize: 16,
+    fontWeight: 'bold',
+    textAlign: 'center',
+    marginTop: 35,
+    paddingHorizontal: 20,
   },
 
   espacoInferior: {
