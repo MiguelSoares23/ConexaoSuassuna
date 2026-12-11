@@ -64,6 +64,7 @@ export default function MenuNavegacao({ navigation, tipo }) {
 
   return (
     <View style={styles.container}>
+
       <TouchableOpacity
         style={styles.botao}
         onPress={() => setAberto(!aberto)}
@@ -74,43 +75,42 @@ export default function MenuNavegacao({ navigation, tipo }) {
 
       {aberto && (
         <View style={styles.menu}>
+
           <TouchableOpacity onPress={() => navegar('Home')}>
             <Text style={styles.opcao}>Início</Text>
           </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => navegar('Acervo')}>
-            <Text style={styles.opcao}>Acervo</Text>
-          </TouchableOpacity>
+          {administrador ? (
+            <>
+              <TouchableOpacity onPress={() => navegar('Avisos')}>
+                <Text style={styles.opcao}>Avisos</Text>
+              </TouchableOpacity>
 
-          <TouchableOpacity onPress={() => navegar('Avisos')}>
-            <Text style={styles.opcao}>Avisos</Text>
-          </TouchableOpacity>
+              <TouchableOpacity onPress={() => navegar('GerenciarAcervo')}>
+                <Text style={styles.opcao}>Gerenciar acervo</Text>
+              </TouchableOpacity>
 
-          {administrador && (
-            <TouchableOpacity
-              onPress={() => navegar('GerenciarAcervo')}
-            >
-              <Text style={styles.opcao}>Gerenciar acervo</Text>
-            </TouchableOpacity>
+              <TouchableOpacity onPress={() => navegar('GerenciarReservas')}>
+                <Text style={styles.opcao}>Gerenciar reservas</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
+            <>
+              <TouchableOpacity onPress={() => navegar('Acervo')}>
+                <Text style={styles.opcao}>Acervo</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity onPress={() => navegar('Avisos')}>
+                <Text style={styles.opcao}>Avisos</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity onPress={() => navegar('MinhasReservas')}>
+                <Text style={styles.opcao}>Minhas reservas</Text>
+              </TouchableOpacity>
+            </>
           )}
 
-          {administrador && (
-            <TouchableOpacity
-              onPress={() => navegar('GerenciarReservas')}
-            >
-              <Text style={styles.opcao}>Gerenciar reservas</Text>
-            </TouchableOpacity>
-          )}
-
-          <TouchableOpacity
-            onPress={() => navegar('MinhasReservas')}
-          >
-            <Text style={styles.opcao}>Minhas reservas</Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            onPress={() => navegar('FeedLiterario')}
-          >
+          <TouchableOpacity onPress={() => navegar('FeedLiterario')}>
             <Text style={styles.opcao}>Feed literário</Text>
           </TouchableOpacity>
 
@@ -119,13 +119,16 @@ export default function MenuNavegacao({ navigation, tipo }) {
           <TouchableOpacity onPress={sair}>
             <Text style={styles.opcaoSair}>Sair da conta</Text>
           </TouchableOpacity>
+
         </View>
       )}
+
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+
   container: {
     position: 'relative',
     zIndex: 10,
@@ -145,7 +148,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 50,
     right: 0,
-    width: 190,
+    width: 200,
     backgroundColor: '#fff',
     borderRadius: 8,
     paddingVertical: 8,
@@ -174,4 +177,5 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 15,
   },
+
 });

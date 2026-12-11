@@ -1,5 +1,5 @@
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 
 import {
   View,
@@ -8,90 +8,190 @@ import {
   Image,
   ScrollView,
   TouchableOpacity,
-  Linking,
-  Alert,
   useWindowDimensions,
   KeyboardAvoidingView,
   Platform,
+  Alert,
 } from 'react-native';
 
 import { SafeAreaView } from 'react-native-safe-area-context';
 import MenuNavegacao from '../Components/MenuNavegacao';
 
-const avisos = [
+import { auth, db } from '../firebaseConfig';
+
+import {
+  doc,
+  getDoc,
+  collection,
+  onSnapshot,
+  query,
+  orderBy,
+} from 'firebase/firestore';
+
+// AVISOS ANTIGOS MANTIDOS COMO EXEMPLOS
+const avisosExemplo = [
   {
+    id: 'exemplo1',
     titulo: 'Devoluções em Atraso',
     mensagem:
       'A partir de segunda-feira, iniciaremos a campanha "Páginas Limpas". Devolva seus livros atrasados sem o pagamento de multa administrativa. Aproveite para regularizar seu cadastro!',
     data: '14/04/2026',
     cor: '#FF2929',
+    dataOrdenacao: new Date(2026, 3, 14),
   },
   {
+    id: 'exemplo2',
     titulo: 'Clube do Livro',
     mensagem:
       'As inscrições para o debate de maio estão abertas! O tema do mês será "Literatura Contemporânea e Tecnologia". Garanta sua vaga!',
     data: '12/04/2026',
     cor: '#FFFFFF',
+    dataOrdenacao: new Date(2026, 3, 12),
   },
   {
+    id: 'exemplo3',
     titulo: 'Cuidado',
     mensagem:
       'Lembramos que não é permitido o consumo de alimentos ou bebidas (exceto água em garrafa fechada) próximo ao acervo físico para garantir a preservação das obras.',
     data: '10/04/2026',
     cor: '#FFF000',
+    dataOrdenacao: new Date(2026, 3, 10),
   },
   {
+    id: 'exemplo4',
     titulo: 'Horário Especial',
     mensagem:
       'No feriado da próxima sexta-feira, a biblioteca operará em regime de plantão, das 09h às 13h.',
     data: '08/04/2026',
     cor: '#FFFFFF',
+    dataOrdenacao: new Date(2026, 3, 8),
   },
 ];
+
+const coresAvisos = [
+  '#FFFFFF',
+  '#FFF000',
+  '#FF2929',
+];
+
+function formatarData(data) {
+  if (!data) return 'Data não disponível';
+
+  const dataObjeto = data.toDate
+    ? data.toDate()
+    : new Date(data);
+
+  return dataObjeto.toLocaleDateString('pt-BR');
+}
 
 export default function Avisos({ navigation, route }) {
   const { width } = useWindowDimensions();
 
+  const [tipoAtual, setTipoAtual] = useState(
+    route?.params?.tipo || ''
+  );
+
+  const [avisosBanco, setAvisosBanco] = useState([]);
+
   const larguraCartao = Math.min(width * 0.78, 260);
 
-  function abrirContato() {
-    Alert.alert(
-      'Fale Conosco',
-      'Entre em contato com a equipe da biblioteca para tirar suas dúvidas.',
-      [
-        { text: 'Fechar', style: 'cancel' },
-        {
-          text: 'Enviar e-mail',
-          onPress: () => {
-            Linking.openURL(
-              'mailto:biblioteca@jaboatao.ifpe.edu.br'
-            ).catch(() =>
-              Alert.alert(
-                'Aviso',
-                'Não foi possível abrir o aplicativo de e-mail.'
-              )
-            );
-          },
-        },
-      ]
+  // BUSCAR TIPO DO USUÁRIO
+  useEffect(() => {
+    async function buscarTipoUsuario() {
+      if (tipoAtual || !auth.currentUser) return;
+
+      try {
+        const usuarioRef = doc(
+          db,
+          'usuarios',
+          auth.currentUser.uid
+        );
+
+        const usuarioSnap = await getDoc(usuarioRef);
+
+        if (usuarioSnap.exists()) {
+          setTipoAtual(usuarioSnap.data().tipo || '');
+        }
+      } catch (error) {
+        console.log('Erro ao buscar tipo do usuário:', error);
+      }
+    }
+
+    buscarTipoUsuario();
+  }, [tipoAtual]);
+
+  // BUSCAR AVISOS DO FIRESTORE
+  useEffect(() => {
+    const consulta = query(
+      collection(db, 'avisos'),
+      orderBy('criadoEm', 'desc')
     );
-  }
 
+    const unsubscribe = onSnapshot(
+      consulta,
+      (snapshot) => {
+        const lista = snapshot.docs.map((item, index) => {
+          const dados = item.data();
+
+          return {
+            id: item.id,
+            titulo: dados.titulo,
+            mensagem: dados.mensagem,
+            data: formatarData(dados.criadoEm),
+            dataOrdenacao: dados.criadoEm?.toDate
+              ? dados.criadoEm.toDate()
+              : new Date(0),
+            cor: coresAvisos[index % coresAvisos.length],
+          };
+        });
+
+        setAvisosBanco(lista);
+      },
+      (error) => {
+        console.log('Erro ao carregar avisos:', error);
+        Alert.alert(
+          'Erro',
+          'Não foi possível carregar os avisos cadastrados.'
+        );
+      }
+    );
+
+    return unsubscribe;
+  }, []);
+
+  const administrador = [
+    'adm',
+    'bibliotecario',
+  ].includes(tipoAtual);
+
+  // JUNTAR AVISOS DO BANCO COM OS EXEMPLOS
+  const avisos = [
+    ...avisosBanco,
+    ...avisosExemplo,
+  ].sort((a, b) => {
+    return b.dataOrdenacao - a.dataOrdenacao;
+  });
+
+  // MOSTRAR AVISO MAIS RECENTE
   function mostrarMaisRecente() {
-    const aviso = [...avisos].sort((a, b) => {
-      const [diaA, mesA, anoA] = a.data.split('/').map(Number);
-      const [diaB, mesB, anoB] = b.data.split('/').map(Number);
+    if (avisos.length === 0) {
+      Alert.alert('Avisos', 'Nenhum aviso cadastrado.');
+      return;
+    }
 
-      return (
-        new Date(anoB, mesB - 1, diaB) -
-        new Date(anoA, mesA - 1, diaA)
-      );
-    })[0];
+    const aviso = avisos[0];
 
     Alert.alert(
       'Aviso mais recente',
       `${aviso.titulo}\n\n${aviso.mensagem}\n\nData: ${aviso.data}`
     );
+  }
+
+  // ABRIR GERENCIAMENTO
+  function abrirGerenciamento() {
+    navigation.navigate('GerenciarAvisos', {
+      tipo: tipoAtual,
+    });
   }
 
   return (
@@ -121,11 +221,11 @@ export default function Avisos({ navigation, route }) {
 
             <MenuNavegacao
               navigation={navigation}
-              tipo={route?.params?.tipo}
+              tipo={tipoAtual}
             />
           </View>
 
-          {/* TÍTULO E BOTÃO MAIS RECENTES */}
+          {/* TÍTULO E MAIS RECENTES */}
           <View style={styles.cabecalhoAvisos}>
             <Text style={styles.tituloPagina}>
               Painel de Avisos:
@@ -150,9 +250,9 @@ export default function Avisos({ navigation, route }) {
             showsHorizontalScrollIndicator={false}
             contentContainerStyle={styles.listaAvisos}
           >
-            {avisos.map((aviso, index) => (
+            {avisos.map((aviso) => (
               <View
-                key={index}
+                key={aviso.id}
                 style={[
                   styles.cartao,
                   { width: larguraCartao },
@@ -191,16 +291,18 @@ export default function Avisos({ navigation, route }) {
           <View style={styles.espacoInferior} />
         </ScrollView>
 
-        {/* FALE CONOSCO */}
-        <TouchableOpacity
-          style={styles.botaoContato}
-          onPress={abrirContato}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.textoContato}>
-            Fale Conosco
-          </Text>
-        </TouchableOpacity>
+        {/* BOTÃO EXCLUSIVO DO ADMINISTRADOR */}
+        {administrador && (
+          <TouchableOpacity
+            style={styles.botaoGerenciar}
+            onPress={abrirGerenciamento}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.textoGerenciar}>
+              Gerenciar avisos
+            </Text>
+          </TouchableOpacity>
+        )}
       </KeyboardAvoidingView>
     </SafeAreaView>
   );
@@ -224,7 +326,6 @@ const styles = StyleSheet.create({
     paddingBottom: 90,
   },
 
-  // CABEÇALHO
   header: {
     minHeight: 145,
     flexDirection: 'row',
@@ -238,7 +339,6 @@ const styles = StyleSheet.create({
     height: 130,
   },
 
-  // TÍTULO E MAIS RECENTES
   cabecalhoAvisos: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -279,7 +379,6 @@ const styles = StyleSheet.create({
     fontWeight: 'bold',
   },
 
-  // CARTÕES
   listaAvisos: {
     paddingHorizontal: 25,
     paddingRight: 50,
@@ -318,8 +417,7 @@ const styles = StyleSheet.create({
     height: 65,
   },
 
-  // FALE CONOSCO
-  botaoContato: {
+  botaoGerenciar: {
     position: 'absolute',
     right: 0,
     bottom: 12,
@@ -332,7 +430,7 @@ const styles = StyleSheet.create({
     borderColor: '#555555',
   },
 
-  textoContato: {
+  textoGerenciar: {
     color: '#FFFFFF',
     fontSize: 16,
     textDecorationLine: 'underline',
